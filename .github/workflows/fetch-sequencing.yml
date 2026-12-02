@@ -27,15 +27,17 @@ jobs:
           # Report the script's messages as annotations so they show up
           # on the check run.
           set -o pipefail
-          python3 data-raw/sequencing/fetch_ena.py data-raw/sequencing 2>&1 | tee fetch.log
-          status=$?
+          status=0
+          python3 data-raw/sequencing/fetch_ena.py data-raw/sequencing > fetch.log 2>&1 || status=$?
+          cat fetch.log
           tail -n 20 fetch.log | while IFS= read -r l; do echo "::notice::$l"; done
           exit $status
       - name: Commit changes
         run: |
+          set -o pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data-raw/sequencing
           git diff --cached --quiet && exit 0
           git commit -m "Refresh ENA sequencing records"
-          git push 2>&1 | tee push.log || { tail -n 5 push.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          git push > push.log 2>&1 || { tail -n 5 push.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
