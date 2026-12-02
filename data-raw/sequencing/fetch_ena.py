@@ -81,14 +81,21 @@ def available(result, wanted):
     return [f for f in wanted if f in have]
 
 
-def search(result, fields):
+def search(result, fields, tries=4):
+    """All records of one type. ENA streams large results and a dropped
+    connection can return a short table, so check against /count."""
     fields = available(result, fields)
-    txt = http("search", {"result": result, "query": QUERY,
-                          "fields": ",".join(fields), "format": "tsv",
-                          "limit": "0"})
-    rows = list(csv.DictReader(io.StringIO(txt), delimiter="\t"))
-    print(f"{result}: {len(rows)} rows", file=sys.stderr)
-    return rows, fields
+    expected = int(http("count", {"result": result, "query": QUERY}).strip().splitlines()[-1])
+    for i in range(tries):
+        txt = http("search", {"result": result, "query": QUERY,
+                              "fields": ",".join(fields), "format": "tsv",
+                              "limit": "0"})
+        rows = list(csv.DictReader(io.StringIO(txt), delimiter="\t"))
+        print(f"{result}: {len(rows)} of {expected} rows", file=sys.stderr)
+        if len(rows) >= expected:
+            return rows, fields
+        time.sleep(30)
+    raise SystemExit(f"{result}: only got {len(rows)} of {expected} rows after {tries} tries")
 
 
 def write_tsv(path, rows, fields):
