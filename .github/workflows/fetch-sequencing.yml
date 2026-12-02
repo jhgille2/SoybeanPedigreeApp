@@ -40,4 +40,5 @@ jobs:
           git add data-raw/sequencing
           git diff --cached --quiet && exit 0
           git commit -m "Refresh ENA sequencing records"
+          git pull --rebase --quiet origin "${GITHUB_REF_NAME}"
           git push > push.log 2>&1 || { tail -n 5 push.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
