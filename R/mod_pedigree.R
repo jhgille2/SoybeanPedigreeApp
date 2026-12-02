@@ -36,6 +36,7 @@ mod_pedigree_ui <- function(id) {
         uiOutput(ns("info"))
       )
     ),
+    mod_sequencing_ui(ns("sequencing")),
     navset_card_tab(
       nav_panel("Lines in this pedigree", DTOutput(ns("crosses"))),
       nav_panel(textOutput(ns("desc_title"), inline = TRUE), DTOutput(ns("descendants"))),
@@ -88,6 +89,9 @@ mod_pedigree_server <- function(id, d, default_line = "Williams 82") {
     })
 
     output$text <- renderText(pedigree_text(crosses()))
+
+    mod_sequencing_server("sequencing", d, line,
+                          reactive(view()$id[view()$named]))
 
     output$info <- renderUI({
       i <- match(line(), d$lines$id)
