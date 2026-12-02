@@ -30,7 +30,7 @@ jobs:
           status=0
           python3 data-raw/sequencing/fetch_ena.py data-raw/sequencing > fetch.log 2>&1 || status=$?
           cat fetch.log
-          tail -n 20 fetch.log | while IFS= read -r l; do echo "::notice::$l"; done
+          tail -n 8 fetch.log | while IFS= read -r l; do echo "::notice::$l"; done
           exit $status
       - name: Commit changes
         run: |

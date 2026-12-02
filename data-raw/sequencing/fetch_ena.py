@@ -29,6 +29,7 @@ import os
 import sys
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 
 API = "https://www.ebi.ac.uk/ena/portal/api"
@@ -55,18 +56,23 @@ ASSEMBLY_FIELDS = ["accession", "assembly_name", "assembly_title",
 
 
 def http(path, params, tries=5):
-    data = urllib.parse.urlencode(params).encode()
+    url = f"{API}/{path}?{urllib.parse.urlencode(params)}"
     for i in range(tries):
         try:
-            req = urllib.request.Request(f"{API}/{path}", data=data,
-                                         headers={"User-Agent": "soybean-pedigree-app"})
-            with urllib.request.urlopen(req, timeout=600) as r:
+            req = urllib.request.Request(url, headers={"User-Agent": "soybean-pedigree-app"})
+            with urllib.request.urlopen(req, timeout=900) as r:
                 return r.read().decode("utf-8")
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", "replace")[:300]
+            msg = f"HTTP {e.code} from {path} ({params.get('result')}): {body}"
+            if e.code < 500 or i == tries - 1:
+                raise SystemExit(msg)
+            print(f"  retry: {msg}", file=sys.stderr)
         except Exception as e:  # network hiccups: back off and retry
             if i == tries - 1:
-                raise
+                raise SystemExit(f"{path} ({params.get('result')}) failed: {e}")
             print(f"  retry {path}: {e}", file=sys.stderr)
-            time.sleep(10 * (i + 1))
+        time.sleep(10 * (i + 1))
 
 
 def available(result, wanted):
