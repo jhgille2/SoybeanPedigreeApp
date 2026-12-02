@@ -1,8 +1,8 @@
 source: https://data.soybase.org/Glycine/max (genomes/ and diversity/)
 fetched: 2026-12-02 22:42:40 UTC
 ENA Portal API (https://www.ebi.ac.uk/ena/portal/api), query: tax_tree(3847) OR tax_tree(3848)
-Downloaded: 2026-12-02 22:48 UTC
-Samples: 55636; runs: 47400 (41094 sample x study x platform groups); assemblies: 61
+Downloaded: 2026-12-02 22:51 UTC
+Samples: 63370; runs: 47400 (41094 sample x study x platform groups); assemblies: 61
 
 Lines with any sequencing data: 3640 
     category records lines
