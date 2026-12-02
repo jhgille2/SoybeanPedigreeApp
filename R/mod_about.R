@@ -10,7 +10,9 @@ mod_about_ui <- function(id) {
       card_header("Data"),
       tags$p("Pedigrees, synonyms and notes come from SoyBase's parentage data",
              tags$a("(soybase/parentage)", href = "https://github.com/soybase/parentage", target = "_blank"),
-             ". Trait values come from a 2021 GRIN-Global evaluation export, joined to lines by PI number."),
+             ". Trait values come from a 2021 GRIN-Global evaluation export, joined to lines by PI number.",
+             "Sequencing data (genome assemblies, long and short reads, SNP genotyping) come from the SoyBase Data Store",
+             "and from NCBI SRA/Assembly via ENA, matched to lines by name, synonym and PI number."),
       tags$pre(textOutput(ns("source"))),
       tableOutput(ns("counts"))
     ),
@@ -36,7 +38,10 @@ mod_about_server <- function(id, d) {
         `Lines with parents`         = sum(d$ped$type == "self"),
         `Intermediate crosses`       = sum(d$ped$type == "cross"),
         `Repaired pedigree strings`  = sum(d$ped$repaired),
-        `Lines with GRIN traits`     = nrow(d$traits)
+        `Lines with GRIN traits`     = nrow(d$traits),
+        `Lines with sequencing data` = dplyr::n_distinct(d$sequencing$line),
+        `Lines with a genome assembly` = dplyr::n_distinct(d$sequencing$line[d$sequencing$category == "assembly"]),
+        `Lines with whole-genome reads` = dplyr::n_distinct(d$sequencing$line[d$sequencing$category %in% c("long_read", "short_read")])
       ) |> tidyr::pivot_longer(everything(), names_to = "Item", values_to = "Count")
     }, digits = 0)
   })

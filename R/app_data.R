@@ -31,6 +31,17 @@ load_app_data <- function(dir = "data") {
     na = ""
   )
 
+  # Sequencing records (data-raw/build_sequencing.R); optional so the app
+  # still runs before that step has been built.
+  seq_path <- file.path(dir, "sequencing.csv")
+  sequencing <- if (file.exists(seq_path)) {
+    readr::read_csv(seq_path, col_types = readr::cols(.default = readr::col_character()), na = "")
+  } else {
+    tibble(line = character(), category = character(), source = character(),
+           dataset = character(), detail = character(), accession = character(),
+           url = character(), citation = character(), matched_on = character())
+  }
+
   named_ids <- sort(ped$id[ped$named])
   info <- tibble(id = named_ids) |>
     left_join(lines |> select(id = individual, female, male, pi_number,
@@ -42,6 +53,7 @@ load_app_data <- function(dir = "data") {
     graph   = pedigree_graph(ped),
     lines   = info,
     traits  = traits,
+    sequencing = sequencing,
     choices = line_choices(info),
     source  = data_source_note(dir)
   )
