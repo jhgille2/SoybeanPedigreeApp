@@ -48,10 +48,14 @@ line_tooltip <- function(id, info) {
 
 # Nodes and edges for visNetwork from a subset of the pedigree.
 #   sub       rows of the expanded pedigree, from ancestors()
-#   focal     the line the view is centred on
+#   focal     the line(s) the view is centred on
 #   collapse  TRUE to hide intermediate crosses and link named lines
 #             straight to the named lines behind them
-pedigree_network <- function(sub, focal, info, collapse = TRUE) {
+#   shared    from shared_membership(): named vector of "A, B" for lines
+#             in the pedigree of two or more focal lines, drawn in their
+#             own colour with the lines they are shared by in the tooltip
+pedigree_network <- function(sub, focal, info, collapse = TRUE,
+                             shared = setNames(character(), character())) {
   if (collapse) {
     col <- collapse_intermediates(sub)
     nodes <- col |> transmute(id, label, kind = if_else(type == "founder", "founder", "line"))
@@ -99,7 +103,15 @@ pedigree_network <- function(sub, focal, info, collapse = TRUE) {
         kind == "unknown"  ~ "Unknown parent",
         TRUE               ~ cross_title(id)
       ),
-      group = if_else(id == focal, "focal", kind),
+      title = if_else(id %in% names(shared),
+                      paste0(title, "<br><b>In the pedigree of:</b> ",
+                             htmltools::htmlEscape(shared[id])),
+                      title),
+      group = case_when(
+        id %in% focal          ~ "focal",
+        id %in% names(shared) ~ "shared",
+        TRUE                   ~ kind
+      ),
       level = NULL
     )
   edges <- edges |>
@@ -166,19 +178,31 @@ sep <- function(level) {
 }
 
 # One row per named line in a view: Purdy pedigree, SoyBase's own
-# parent fields, and COP with the focal line.
-cross_table <- function(sub, ped, info, focal, graph = pedigree_graph(ped)) {
+# parent fields, and COP with the focal line. With several focal lines
+# there is one "COP with <line>" column per focal line and an
+# in_pedigree_of column instead. `kin` optionally gives precomputed
+# kinship_with() results, as a list named by focal line.
+cross_table <- function(sub, ped, info, focal, graph = pedigree_graph(ped),
+                        kin = NULL, sets = NULL) {
   ids <- sub$id[sub$named]
-  cop <- kinship_with(ped, focal, graph)[ids]
+  if (is.null(kin)) kin <- setNames(map(focal, kinship_with, ped = ped, graph = graph), focal)
   i <- match(ids, info$id)
-  tibble(
+  out <- tibble(
     line            = ids,
     pedigree        = map_chr(ids, purdy_string, ped = ped),
     soybase_female  = info$female[i],
-    soybase_male    = info$male[i],
-    cop_with_focal  = round(unname(cop), 4)
-  ) |>
-    arrange(desc(line == focal), desc(cop_with_focal), line)
+    soybase_male    = info$male[i]
+  )
+  if (length(focal) == 1) {
+    out$cop_with_focal <- round(unname(kin[[focal]][ids]), 4)
+    return(arrange(out, desc(line == focal), desc(cop_with_focal), line))
+  }
+  if (is.null(sets)) sets <- ancestry_sets(ped, focal, graph)
+  out$in_pedigree_of <- map_chr(ids, function(x) paste(focal[map_lgl(sets, ~ x %in% .x)], collapse = ", "))
+  cops <- map(focal, ~ round(unname(kin[[.x]][ids]), 4))
+  for (k in seq_along(focal)) out[[paste("COP with", focal[k])]] <- cops[[k]]
+  best <- do.call(pmax, cops)
+  out[order(-(out$line %in% focal), match(out$line, focal), -best, out$line), ]
 }
 
 # Text version of the view, as in the original app:

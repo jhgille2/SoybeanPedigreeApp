@@ -72,10 +72,7 @@ mod_cop_server <- function(id, d, max_lines = 300) {
       df <- data.frame(line = rownames(m), m, check.names = FALSE)
       datatable(df, rownames = FALSE, selection = "none",
                 options = list(pageLength = 25, scrollX = TRUE)) |>
-        formatStyle(colnames(m),
-                    background = styleInterval(c(0.05, 0.1, 0.2, 0.3, 0.5, 0.75),
-                                               c("#ffffff", "#f3f6fa", "#e1eaf4", "#c7d8eb",
-                                                 "#a6c2df", "#7ea6cf", "#5a89bd")))
+        formatStyle(colnames(m), background = cop_shading())
     })
 
     output$download <- downloadHandler(
