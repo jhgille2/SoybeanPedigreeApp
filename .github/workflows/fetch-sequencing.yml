@@ -1,0 +1,34 @@
+# Refresh the ENA/NCBI sequencing records used by the "Sequencing data"
+# card. Runs monthly, by hand, or when the fetch script changes, and
+# commits the downloaded tables to the branch it ran on. Rebuild the
+# app's data afterwards with: Rscript data-raw/build_sequencing.R
+name: Fetch sequencing records
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 1 * *"
+  push:
+    paths:
+      - data-raw/sequencing/fetch_ena.py
+      - .github/workflows/fetch-sequencing.yml
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download ENA records
+        run: python3 data-raw/sequencing/fetch_ena.py data-raw/sequencing
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data-raw/sequencing
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh ENA sequencing records"
+          git push
