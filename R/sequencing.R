@@ -280,8 +280,11 @@ ena_assembly_records <- function(asm) {
 ena_labels <- function(x) {
   x <- x |> mutate(.row = row_number())
   fields <- intersect(ena_name_fields, names(x))
-  pis <- do.call(paste, c(x[c(fields, intersect("description", names(x)))], sep = " ")) |>
-    str_extract("\\bPI[ _-]?\\d{5,6}[A-Z]?\\b")
+  # Text about progeny or crosses ("RIL 10783 (Costaud x PI 494182)")
+  # names a parent, not the plant sequenced, so no PI is taken from it.
+  txt <- do.call(paste, c(x[c(fields, intersect("description", names(x)))], sep = " "))
+  progeny <- str_detect(coalesce(txt, ""), regex("\\sx\\s|\u00d7|/|\\bRIL|\\bF[2-9]\\b|\\bcross|\\bprogeny|\\bpopulation|\\bmutant|\\bderived", ignore_case = TRUE))
+  pis <- if_else(progeny, NA_character_, str_extract(txt, "\\bPI[ _-]?\\d{5,6}[A-Z]?\\b"))
   long <- tidyr::pivot_longer(x[c(".row", fields)], -".row",
                               names_to = "field", values_to = "label") |>
     filter(!is.na(label), label != "")
@@ -341,7 +344,14 @@ line_keys <- function(lines) {
 
 # Labels that are just a number, or one or two characters, are too easy
 # to match by accident ("149", "C1"), so they are not used.
-usable_label <- function(key) nchar(key) >= 3 & str_detect(key, "[A-Z]")
+# Species names and placeholders are not line names, even where SoyBase
+# has a line called "Glycine max".
+not_line_names <- c("GLYCINEMAX", "GLYCINESOJA", "GMAX", "GSOJA", "SOYBEAN", "SOY", "WILD",
+                    "CULTIVATED", "UNKNOWN", "MISSING", "NOTAPPLICABLE", "NOTCOLLECTED",
+                    "NONE", "NULL", "LANDRACE", "CULTIVAR", "WILDTYPE", "CONTROL", "MOCK")
+usable_label <- function(key) {
+  nchar(key) >= 3 & str_detect(key, "[A-Z]") & !key %in% not_line_names
+}
 
 # Match records (with a `label` and optional `field`/`pi_label`) to lines.
 # A record can be given as several rows, one per label, sharing a `.row`

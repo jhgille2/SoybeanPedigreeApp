@@ -67,6 +67,18 @@ test_that("ENA records match through any name field, preferring cultivar", {
   expect_equal(m$url[1], "https://www.ncbi.nlm.nih.gov/sra/?term=SAMN1")
 })
 
+test_that("PI numbers inside progeny or cross descriptions are not matched", {
+  runs <- tibble::tibble(
+    sample_accession = c("SAMN3", "SAMN4"), secondary_sample_accession = NA_character_,
+    study_accession = "PRJNA2", study_title = NA_character_,
+    instrument_platform = "ILLUMINA", instrument_model = NA_character_,
+    library_strategy = "WGS", library_source = "GENOMIC", n_runs = "1", bases = "1",
+    cultivar = c("Glycine max", NA), sample_title = c("RIL 10783 (Costaud x PI 548667)", "PI 548667 rep1")
+  )
+  m <- match_sequencing(ena_run_records(runs), keys)
+  expect_equal(m$accession, "SAMN4")
+})
+
 test_that("assembly descriptions reveal long-read technology", {
   expect_equal(long_read_tech(c("47x of CCS PACBIO coverage", "Oxford Nanopore and Hi-C", "Illumina only")),
                c("PacBio", "Oxford Nanopore", NA))

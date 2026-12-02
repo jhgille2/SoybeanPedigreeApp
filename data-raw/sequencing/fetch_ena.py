@@ -154,7 +154,7 @@ def main():
 
     with open(os.path.join(out, "ENA_SOURCE.txt"), "w") as f:
         f.write(f"ENA Portal API ({API}), query: {QUERY}\n")
-        f.write(f"Downloaded: {datetime.datetime.utcnow():%Y-%m-%d %H:%M} UTC\n")
+        f.write(f"Downloaded: {datetime.datetime.now(datetime.timezone.utc):%Y-%m-%d %H:%M} UTC\n")
         f.write(f"Samples: {len(samples)}; runs: {len(runs)} "
                 f"({len(rows)} sample x study x platform groups); "
                 f"assemblies: {len(assemblies)}\n")
