@@ -23,7 +23,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Download ENA records
-        run: python3 data-raw/sequencing/fetch_ena.py data-raw/sequencing
+        run: |
+          # Report the script's messages as annotations so they show up
+          # on the check run.
+          set -o pipefail
+          python3 data-raw/sequencing/fetch_ena.py data-raw/sequencing 2>&1 | tee fetch.log
+          status=$?
+          tail -n 20 fetch.log | while IFS= read -r l; do echo "::notice::$l"; done
+          exit $status
       - name: Commit changes
         run: |
           git config user.name "github-actions[bot]"
@@ -31,4 +38,4 @@ jobs:
           git add data-raw/sequencing
           git diff --cached --quiet && exit 0
           git commit -m "Refresh ENA sequencing records"
-          git push
+          git push 2>&1 | tee push.log || { tail -n 5 push.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
